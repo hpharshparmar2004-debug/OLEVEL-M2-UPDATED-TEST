@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RGCSM PRO QUIZ</title>
+
+<style>
+body{
+margin:0;
+font-family:Segoe UI;
+background:linear-gradient(135deg,#0f172a,#1e3a8a);
+color:white;
+}
+
+/* CONTAINER */
+.container{max-width:1100px;margin:auto;padding:20px}
+
+/* LOGIN */
+.login{text-align:center;margin-top:120px}
+input{padding:10px;margin:10px;border:none;border-radius:6px}
+button{padding:10px 15px;border:none;border-radius:6px;cursor:pointer}
+
+/* EXAM */
+.exam{display:none}
+.top{
+display:flex;
+justify-content:space-between;
+align-items:center;
+flex-wrap:wrap;
+}
+
+.timer{font-weight:bold;color:#facc15}
+
+/* LAYOUT */
+.main{
+display:flex;
+gap:20px;
+margin-top:20px;
+flex-wrap:wrap;
+}
+
+.left{flex:2}
+.right{flex:1;background:#1e293b;padding:10px;border-radius:10px;max-height:400px;overflow:auto}
+
+/* QUESTION */
+.box{
+background:#1e293b;
+padding:20px;
+border-radius:10px;
+}
+
+.options button{
+display:block;
+width:100%;
+margin:8px 0;
+background:#334155;
+color:white;
+}
+
+.options button.selected{background:#22c55e}
+
+/* NAV */
+.nav{margin-top:10px;display:flex;gap:10px}
+
+/* PALETTE */
+.palette button{
+width:40px;height:40px;margin:5px;border:none;border-radius:50%;
+background:#ef4444;color:white;
+}
+.palette button.answered{background:#22c55e}
+
+/* RESULT */
+.result{display:none;text-align:center;margin-top:100px}
+.pass{color:#22c55e}
+.fail{color:#ef4444}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- LOGIN -->
+<div class="login">
+<h2>RGCSM LOGIN</h2>
+<input id="user" placeholder="rgcsm001"><br>
+<input id="pass" type="password" placeholder="001"><br>
+<button onclick="login()">Login</button>
+<p id="error"></p>
+</div>
+
+<!-- EXAM -->
+<div class="exam">
+
+<div class="top">
+<h3 id="username"></h3>
+<div class="timer">⏱ <span id="time">60:00</span></div>
+</div>
+
+<div class="main">
+
+<!-- LEFT -->
+<div class="left">
+<div class="box">
+<h3 id="qtext"></h3>
+<div class="options" id="opts"></div>
+</div>
+
+<div class="nav">
+<button onclick="prev()">Previous</button>
+<button onclick="next()">Save & Next</button>
+<button onclick="submitQuiz()">Submit</button>
+</div>
+</div>
+
+<!-- RIGHT -->
+<div class="right">
+<h4>Questions</h4>
+<div class="palette" id="palette"></div>
+</div>
+
+</div>
+</div>
+
+<!-- RESULT -->
+<div class="result">
+<h2>📊 Result</h2>
+<div style="background:#1e293b;padding:20px;border-radius:10px">
+<h3 id="report"></h3>
+</div>
+<h1 id="status"></h1>
+</div>
+
+</div>
+
+<script>
+
+// QUESTIONS (sample, replace with your 100)
+let questions = [
+
+{q:"HTML stands for?", a:["Hyperlinks Text Markup Language","Hyper Text Markup Language","Home Tool Markup Language","Hyper Tool Multi Language"], c:1},
+
+{q:"Which tag is semantic?", a:["div","span","section","b"], c:2},
+
+{q:"Which attribute improves accessibility?", a:["src","alt","href","class"], c:1},
+
+{q:"Navigation section uses?", a:["menu","nav","ul","header"], c:1},
+
+{q:"Metadata is defined by?", a:["meta","data","info","link"], c:0},
+
+{q:"Video embedding tag?", a:["media","embed","video","object"], c:2},
+
+{q:"Hidden characters input?", a:["text","password","hidden","secure"], c:1},
+
+{q:"Caption for figure?", a:["fig","caption","figcaption","label"], c:2},
+
+{q:"Global attribute?", a:["id","src","href","action"], c:0},
+
+{q:"Inline element?", a:["div","p","span","section"], c:2},
+
+{q:"Deprecated tag?", a:["center","article","aside","main"], c:0},
+
+{q:"Abbreviation tag?", a:["abbr","short","acronym","define"], c:0},
+
+{q:"Disable input?", a:["readonly","disabled","inactive","lock"], c:1},
+
+{q:"List item tag?", a:["li","ul","ol","list"], c:0},
+
+{q:"Table header?", a:["td","tr","th","thead"], c:2},
+
+{q:"Form grouping?", a:["fieldset","group","formgroup","section"], c:0},
+
+{q:"Label tag?", a:["name","label","tag","text"], c:1},
+
+{q:"Hyperlink tag?", a:["a","link","href","url"], c:0},
+
+{q:"Header section?", a:["head","header","top","title"], c:1},
+
+{q:"Block element?", a:["span","img","div","a"], c:2},
+
+{q:"URL attribute?", a:["src","href","link","path"], c:1},
+
+{q:"Footer tag?", a:["bottom","footer","end","section"], c:1},
+
+{q:"Dropdown tag?", a:["input","select","option","list"], c:1},
+
+{q:"Option tag?", a:["choice","option","item","select"], c:1},
+
+{q:"Canvas tag?", a:["canvas","draw","paint","svg"], c:0},
+
+{q:"Placeholder attribute?", a:["hint","placeholder","text","label"], c:1},
+
+{q:"Script tag?", a:["js","script","code","run"], c:1},
+
+{q:"External CSS?", a:["css","style","link","design"], c:2},
+
+{q:"Internal CSS?", a:["css","style","link","design"], c:1},
+
+{q:"Title tag?", a:["meta","head","title","header"], c:2},
+
+{q:"Ordered list?", a:["ul","ol","li","list"], c:1},
+
+{q:"Unordered list?", a:["ul","ol","li","list"], c:0},
+
+{q:"Division tag?", a:["section","div","span","block"], c:1},
+
+{q:"Open new tab?", a:["new","target=_blank","open","tab"], c:1},
+
+{q:"Self-closing tag?", a:["p","div","img","section"], c:2},
+
+// CSS
+
+{q:"Text color property?", a:["font-color","color","text-style","style"], c:1},
+
+{q:"ID selector?", a:[".","#","*","&"], c:1},
+
+{q:"Background property?", a:["bg","background","color-bg","back"], c:1},
+
+{q:"Relative unit?", a:["px","em","cm","mm"], c:1},
+
+{q:"Layout property?", a:["display","style","view","position"], c:0},
+
+{q:"Flex display?", a:["block","inline","flex","grid"], c:2},
+
+{q:"Align items?", a:["align-items","justify","place","item"], c:0},
+
+{q:"Inner spacing?", a:["margin","padding","space","border"], c:1},
+
+{q:"Outer spacing?", a:["margin","padding","border","spacing"], c:0},
+
+{q:"Font size?", a:["size","font-size","text-size","char-size"], c:1},
+
+{q:"Border property?", a:["line","border","edge","outline"], c:1},
+
+{q:"Text alignment?", a:["text-align","align-text","font-align","center"], c:0},
+
+{q:"Position absolute?", a:["fixed","relative","absolute","sticky"], c:2},
+
+{q:"Z index controls?", a:["depth","layer","order","z-index"], c:3},
+
+{q:"Opacity range?", a:["0-1","1-100","0-100","1-10"], c:0},
+
+{q:"Grid display?", a:["grid","flex","block","inline"], c:0},
+
+{q:"Overflow property?", a:["flow","overflow","scroll","wrap"], c:1},
+
+{q:"Box model includes?", a:["margin","padding","border","all"], c:3},
+
+{q:"Hover pseudo?", a:[":hover",":click",":active",":focus"], c:0},
+
+{q:"Before pseudo?", a:[":after",":before",":hover",":focus"], c:1},
+
+{q:"Transition property?", a:["transition","animate","move","effect"], c:0},
+
+{q:"Animation property?", a:["animate","animation","effect","motion"], c:1},
+
+{q:"Flex direction?", a:["row","column","both","all"], c:2},
+
+{q:"Justify content?", a:["align","justify-content","center","position"], c:1},
+
+{q:"Display none does?", a:["hide element","delete element","disable","remove"], c:0},
+
+{q:"Font weight?", a:["bold","font-weight","weight","text-weight"], c:1},
+
+{q:"Cursor pointer?", a:["pointer","cursor:pointer","click","hand"], c:1},
+
+{q:"Media query used for?", a:["animation","responsive","color","layout"], c:1},
+
+{q:"Max-width?", a:["limit width","height","padding","margin"], c:0},
+
+{q:"Min-height?", a:["height","minimum height","padding","margin"], c:1},
+
+{q:"Border radius?", a:["round corners","shadow","border","edge"], c:0},
+
+{q:"Box shadow?", a:["shadow","box-shadow","effect","depth"], c:1},
+
+{q:"Display inline?", a:["block","inline","flex","grid"], c:1},
+
+{q:"Float property?", a:["float","align","position","display"], c:0},
+
+{q:"Clear property?", a:["clear","remove","reset","none"], c:0},
+
+// JavaScript
+
+{q:"Variable keyword?", a:["var","int","letvar","declare"], c:0},
+
+{q:"Modern variable?", a:["var","let","define","set"], c:1},
+
+{q:"Constant keyword?", a:["let","const","var","fixed"], c:1},
+
+{q:"Console output?", a:["print","console.log","log","output"], c:1},
+
+{q:"Strict equality?", a:["==","===","=","!="], c:1},
+
+{q:"Array method?", a:["push","add","insert","append"], c:0},
+
+{q:"Click event?", a:["onclick","onpress","onhit","onmouse"], c:0},
+
+{q:"Loop runs once?", a:["for","while","do-while","loop"], c:2},
+
+{q:"Non-primitive?", a:["string","number","object","boolean"], c:2},
+
+{q:"Stop loop?", a:["break","stop","exit","end"], c:0},
+
+{q:"Parse JSON?", a:["JSON.parse","JSON.read","JSON.convert","JSON.load"], c:0},
+
+{q:"Function keyword?", a:["def","function","func","define"], c:1},
+
+{q:"Spread operator?", a:["...","**","&&","||"], c:0},
+
+{q:"Arrow function?", a:["=>","->","==>","=<"], c:0},
+
+{q:"Current object?", a:["self","this","obj","current"], c:1},
+
+{q:"Select by ID?", a:["getElementById","queryId","selectId","findId"], c:0},
+
+{q:"Add element?", a:["appendChild","addChild","insert","push"], c:0},
+
+{q:"Remove element?", a:["removeChild","deleteChild","pop","erase"], c:0},
+
+{q:"Page load event?", a:["onload","onstart","ready","loadPage"], c:0},
+
+{q:"Async keyword?", a:["async","wait","delay","promise"], c:0},
+
+{q:"Error handling?", a:["try","check","catchall","handle"], c:0},
+
+{q:"Catch error?", a:["catch","error","trap","fix"], c:0},
+
+{q:"Promise state?", a:["pending","waiting","running","done"], c:0},
+
+{q:"Fetch API?", a:["fetch","get","load","ajax"], c:0},
+
+{q:"Key-value object?", a:["Map","List","Array","Set"], c:0},
+
+{q:"Permanent storage?", a:["sessionStorage","localStorage","cache","temp"], c:1},
+
+{q:"Import module?", a:["import","include","require","use"], c:0},
+
+{q:"Export module?", a:["export","send","give","push"], c:0},
+
+{q:"Template literal?", a:["''","\"\"","``","<>"], c:2},
+
+{q:"String to number?", a:["parseInt","toString","numberify","int"], c:0}
+
+];
+
+// RANDOMIZE OPTIONS
+questions.forEach(q=>{
+let arr=q.a.map((opt,i)=>({opt,i}));
+arr.sort(()=>Math.random()-0.5);
+q.a=arr.map(x=>x.opt);
+q.c=arr.findIndex(x=>x.i===q.c);
+});
+
+let current=0;
+let answers=[];
+
+// LOGIN
+function login(){
+let u=document.getElementById("user").value;
+let p=document.getElementById("pass").value;
+
+let num=u.replace("rgcsm","");
+
+if(u.startsWith("rgcsm") && num===p){
+document.querySelector(".login").style.display="none";
+document.querySelector(".exam").style.display="block";
+document.getElementById("username").innerText=u;
+loadQ();
+buildPalette();
+startTimer();
+}else{
+document.getElementById("error").innerText="Invalid Login";
+}
+}
+
+// LOAD QUESTION
+function loadQ(){
+let q=questions[current];
+document.getElementById("qtext").innerText=(current+1)+". "+q.q;
+
+let html="";
+q.a.forEach((opt,i)=>{
+let sel=answers[current]===i?"selected":"";
+html+=`<button class="${sel}" onclick="select(${i})">${opt}</button>`;
+});
+document.getElementById("opts").innerHTML=html;
+}
+
+// SELECT
+function select(i){
+answers[current]=i;
+loadQ();
+updatePalette();
+}
+
+// NAV
+function next(){
+if(current<questions.length-1){current++;loadQ();}
+}
+function prev(){
+if(current>0){current--;loadQ();}
+}
+
+// PALETTE
+function buildPalette(){
+let p="";
+for(let i=0;i<questions.length;i++){
+p+=`<button onclick="go(${i})">${i+1}</button>`;
+}
+document.getElementById("palette").innerHTML=p;
+}
+
+function updatePalette(){
+let btns=document.querySelectorAll(".palette button");
+btns.forEach((b,i)=>{
+if(answers[i]!=undefined){b.classList.add("answered");}
+});
+}
+
+function go(i){current=i;loadQ();}
+
+// TIMER
+let time=60*60;
+function startTimer(){
+setInterval(()=>{
+time--;
+let m=Math.floor(time/60);
+let s=time%60;
+document.getElementById("time").innerText=`${m}:${s<10?"0":""}${s}`;
+if(time<=0) submitQuiz();
+},1000);
+}
+
+// SUBMIT
+function submitQuiz(){
+
+let correct=0, wrong=0, attempted=0;
+for(let i=0;i<questions.length;i++){
+if(answers[i]!=undefined){
+attempted++;
+if(answers[i]===questions[i].c) correct++;
+else wrong++;
+}
+}
+
+let total=questions.length;
+let unanswered=total-attempted;
+let percent=((correct/total)*100).toFixed(2);
+
+let status = correct>=40?"PASS":"FAIL";
+
+document.querySelector(".exam").style.display="none";
+document.querySelector(".result").style.display="block";
+
+document.getElementById("report").innerHTML=`
+Total: ${total}<br>
+Attempted: ${attempted}<br>
+Unanswered: ${unanswered}<br>
+Correct: ${correct} ✅<br>
+Wrong: ${wrong} ❌<br>
+Percentage: ${percent}%
+`;
+
+let st=document.getElementById("status");
+st.innerText=status;
+st.className=status==="PASS"?"pass":"fail";
+
+}
+
+</script>
+
+</body>
+</html>
